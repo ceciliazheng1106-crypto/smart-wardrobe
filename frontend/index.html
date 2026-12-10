@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#FAF7F2" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Atelier Wardrobe" />
+  <title>Atelier · Smart Wardrobe</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <!-- 顶部导航栏 -->
+  <header class="app-header">
+    <div class="brand">
+      <div class="brand-mark">✦</div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <h1 data-i18n="brandTitle">Atelier · Smart Wardrobe</h1>
+          <span id="demoModeBadge" class="demo-pill" style="display: none;" data-i18n="demoBadge">Interactive Demo</span>
+        </div>
+        <span data-i18n="brandSubtitle">Walk-in Closet on the Left · Interactive Fitting Studio on the Right</span>
+      </div>
+    </div>
+
+    <nav class="desktop-nav" aria-label="Main Navigation">
+      <button class="nav-btn active" data-view="fitting" data-i18n="navFitting">🚪 Closet & Studio</button>
+      <button class="nav-btn" data-view="wardrobe" data-i18n="navWardrobe">🧺 All Items</button>
+      <button class="nav-btn" data-view="lookbook" data-i18n="navLookbook">📖 Lookbook</button>
+      <button class="nav-btn" data-view="models" data-i18n="navModels">⚙️ Models & Settings</button>
+    </nav>
+
+    <div class="header-actions">
+      <button id="btnToggleLang" class="btn btn-soft btn-sm lang-toggle-btn" title="Switch Language / 切换中英文">中文</button>
+      <button id="btnOpenUpload" class="btn btn-primary btn-sm" data-i18n="btnAddItem">＋ Add & Cutout</button>
+    </div>
+  </header>
+
+  <main class="app-main">
+    <!-- 视图 1：核心主工作台 — 左边真实挂衣橱 + 右边试衣间 -->
+    <section id="view-fitting" class="view active">
+      <div class="studio-split-layout">
+        <!-- ================= 左侧：真实步入式挂衣橱 ================= -->
+        <div class="closet-cabinet">
+          <div class="closet-cabinet-header">
+            <div class="closet-header-top">
+              <div>
+                <h2 class="closet-title" data-i18n="closetTitle">🚪 Walk-in Closet</h2>
+                <span id="closetCountBadge" class="closet-subtitle">...</span>
+              </div>
+              <div class="closet-search-row">
+                <input id="pickerSearch" class="search-input" style="max-width: 190px; padding: 6px 12px;" data-i18n-ph="pickerSearchPh" placeholder="Search item or color..." />
+                <select id="pickerSeasonFilter" class="filter-select" style="padding: 6px 10px;"></select>
+              </div>
+            </div>
+            <div id="pickerCategoryPills" class="category-pills"></div>
+          </div>
+
+          <!-- 挂衣架与木质置物架陈列区 -->
+          <div id="hangingClosetBody" class="closet-interior"></div>
+        </div>
+
+        <!-- ================= 右侧：试衣间 ================= -->
+        <aside class="stage-card stage-sticky">
+          <div class="stage-topbar">
+            <div class="stage-mode-tabs">
+              <button id="btnModeFlatlay" class="mode-tab active" data-i18n="modeFlatlay">✨ Flat-Lay</button>
+              <button id="btnModeModel" class="mode-tab" data-i18n="modeModel">🧍‍♀️ Model View</button>
+            </div>
+            <div class="stage-actions">
+              <button id="btnToggleScene" class="btn btn-soft btn-sm" data-i18n="btnScene" data-i18n-title="btnSceneTitle">🖼️ Scene</button>
+              <button id="btnAutoAlign" class="btn btn-soft btn-sm" data-i18n="btnAlign" data-i18n-title="btnAlignTitle">Align</button>
+              <button id="btnRandomLook" class="btn btn-soft btn-sm" data-i18n="btnRandom" data-i18n-title="btnRandomTitle">🎲 Shuffle</button>
+              <button id="btnClearStage" class="btn btn-soft btn-sm" data-i18n="btnClear">Clear</button>
+            </div>
+          </div>
+
+          <!-- 实时当地天气与穿衣温度条 -->
+          <div class="weather-strip">
+            <div class="weather-main">
+              <span id="weatherIcon" class="weather-ico">🌤️</span>
+              <div class="weather-copy">
+                <div class="weather-top-line">
+                  <strong id="weatherCityTemp">Shanghai · 18°C</strong>
+                  <span id="weatherRange" class="weather-range"></span>
+                </div>
+                <span id="weatherAdvice" class="weather-advice" data-i18n="weatherLoading">Fetching local temperature...</span>
+              </div>
+            </div>
+            <div class="weather-actions">
+              <button id="btnLocateWeather" class="weather-mini-btn" data-i18n-title="weatherLocateTitle" title="Use current location">📍</button>
+              <button id="btnEditCity" class="weather-mini-btn" data-i18n="btnChangeCity">City</button>
+            </div>
+          </div>
+          <div id="weatherCityEditor" class="weather-city-editor" style="display: none;">
+            <input id="weatherCityInput" class="search-input" style="padding: 5px 10px; font-size: 12px;" data-i18n-ph="weatherCityPh" placeholder="Enter city (e.g., Shanghai, San Francisco, Tokyo)..." />
+            <button id="btnApplyCity" class="btn btn-primary btn-sm" data-i18n="btnApplyCity">Go</button>
+          </div>
+
+          <!-- 打卡场景背景抽屉（默认折叠） -->
+          <div id="scenePanel" class="scene-panel" style="display: none;">
+            <div class="scene-panel-head">
+              <span data-i18n="scenePanelTitle">🖼️ Photo-Spot & Mood Background</span>
+              <button id="btnUploadScene" class="btn btn-accent btn-sm" data-i18n="btnUploadScene">📷 Upload Spot Photo</button>
+              <input id="scenePhotoInput" type="file" accept="image/*" hidden />
+            </div>
+            <div id="scenePresetRow" class="scene-preset-row"></div>
+            <div class="scene-sliders">
+              <div class="slider-group">
+                <label><span data-i18n="lblSceneBlur">Blur:</span><strong id="sceneBlurVal">0px</strong></label>
+                <input id="sceneBlurSlider" type="range" min="0" max="12" value="0" />
+              </div>
+              <div class="slider-group">
+                <label><span data-i18n="lblSceneSoften">Soften:</span><strong id="sceneSoftenVal">0%</strong></label>
+                <input id="sceneSoftenSlider" type="range" min="0" max="60" value="0" />
+              </div>
+            </div>
+          </div>
+
+          <div id="fittingStage" class="fitting-stage-wrap">
+            <div id="stageHint" class="stage-hint" data-i18n="stageHint">Click garments in the closet to auto-place them on the fitting board</div>
+          </div>
+
+          <!-- 选中衣物微调栏 -->
+          <div id="layerControls" class="layer-controls empty" data-i18n="layerEmptyHint">
+            Select any item to drag corners to resize (pinch on mobile), rotate, or reorder layers
+          </div>
+
+          <!-- 实时配色分析条 -->
+          <div class="harmony-bar">
+            <div id="harmonySwatches" class="harmony-swatches"></div>
+            <div class="harmony-info">
+              <strong id="harmonyTitle">Ready to Style</strong>
+              <span id="harmonyDesc">Click any piece from the closet to see live color harmony feedback</span>
+            </div>
+          </div>
+
+          <!-- 底部主操作栏 -->
+          <div class="stage-footer-cta">
+            <button id="btnSaveLook" class="btn btn-primary" style="flex: 1;" data-i18n="btnSaveLook">📸 Save to Lookbook</button>
+            <button id="btnAiTryOn" class="btn btn-accent" style="flex: 1;" data-i18n="btnAiTryOn">✨ AI Virtual Try-On</button>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- 视图 2：全部单品清单管理 -->
+    <section id="view-wardrobe" class="view">
+      <div class="toolbar-card">
+        <div class="toolbar-row">
+          <input id="wardrobeSearch" class="search-input" data-i18n-ph="wardrobeSearchPh" placeholder="Search by name, brand, color, or notes..." />
+          <select id="wardrobeSeasonFilter" class="filter-select"></select>
+          <select id="wardrobeColorFilter" class="filter-select"></select>
+          <button id="btnWardrobeAdd" class="btn btn-accent btn-sm" data-i18n="btnWardrobeAdd">＋ Batch Upload & Cutout</button>
+        </div>
+        <div id="wardrobeCategoryPills" class="category-pills"></div>
+        <div id="wardrobeStats" class="wardrobe-stats"></div>
+      </div>
+
+      <div id="wardrobeGrid" class="wardrobe-grid"></div>
+    </section>
+
+    <!-- 视图 3：我的搭配本 -->
+    <section id="view-lookbook" class="view">
+      <div class="toolbar-card">
+        <div class="wardrobe-stats">
+          <strong style="font-size: 15px; color: var(--ink);" data-i18n="lookbookTitle">📖 My Outfit Lookbook (OOTD)</strong>
+          <span id="lookbookCount">0 saved outfits</span>
+        </div>
+      </div>
+      <div id="lookbookGrid" class="lookbook-grid"></div>
+    </section>
+
+    <!-- 视图 4：试衣模特 & 系统设置 -->
+    <section id="view-models" class="view">
+      <div class="settings-grid">
+        <div class="panel-card">
+          <h2 data-i18n="modelsHeading">🧍‍♀️ Virtual Models & Full-Body Photos</h2>
+          <p class="panel-sub" data-i18n="modelsSub">Pick a built-in minimalist mannequin or upload your own full-body photo.</p>
+          <div id="modelsGrid" class="models-grid" style="margin-bottom: 14px;"></div>
+
+          <div style="border-top: 1px solid var(--border); padding-top: 12px;">
+            <strong style="font-size: 13.5px; display: block; margin-bottom: 8px;" data-i18n="uploadModelHeading">Upload Your Full-Body Photo</strong>
+            <div class="form-grid">
+              <div class="toolbar-row">
+                <input id="modelNameInput" class="search-input" style="border-radius: 10px;" data-i18n-ph="modelNamePh" placeholder="Label" />
+                <input id="modelHeightInput" type="number" class="search-input" style="max-width: 110px; border-radius: 10px;" value="165" data-i18n-ph="modelHeightPh" placeholder="Height cm" />
+              </div>
+              <input id="modelPhotoInput" type="file" accept="image/*" style="font-size: 12.5px;" />
+              <button id="btnUploadModel" class="btn btn-primary btn-sm" style="align-self: flex-start;" data-i18n="btnUploadModel">Upload & Set Active</button>
+            </div>
+          </div>
+        </div>
+
+        <div style="display: flex; flex-direction: column; gap: 14px;">
+          <div class="panel-card">
+            <h2 data-i18n="pwaHeading">📱 Mobile PWA & Deployment Mode</h2>
+            <p id="pwaSubText" class="panel-sub"></p>
+            <div class="lan-box">
+              <span id="lanUrlText" class="lan-url">...</span>
+              <button id="btnCopyLanUrl" class="btn btn-soft btn-sm" data-i18n="btnCopyUrl">Copy URL</button>
+            </div>
+            <div style="margin-top: 10px; font-size: 12px; color: var(--ink-soft); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;">
+              <div>
+                <span data-i18n="mattingEngineLabel">Active Cutout Engine:</span>
+                <span id="mattingCapBadge" class="tag">...</span>
+              </div>
+              <button id="btnResetDemo" class="btn btn-soft btn-sm" style="display: none;" data-i18n="btnResetDemo">↺ Reset Demo Wardrobe</button>
+            </div>
+          </div>
+
+          <div class="panel-card">
+            <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
+              <h2 style="margin: 0;" data-i18n="tryonHeading">✨ AI Virtual Try-On Adapter (Optional)</h2>
+              <span id="tryonStatusBadge" class="tag">Not Configured</span>
+            </div>
+            <p class="panel-sub" data-i18n="tryonSub"></p>
+            <div class="form-grid">
+              <div class="field">
+                <label data-i18n="tryonProviderLabel">Try-On Provider</label>
+                <select id="tryonProviderSelect">
+                  <option value="none" data-i18n="tryonProviderNone">Disabled (Use 2D Interactive Studio)</option>
+                  <option value="dashscope" data-i18n="tryonProviderDash">Alibaba Cloud DashScope · AI Try-On</option>
+                  <option value="custom_webhook" data-i18n="tryonProviderCustom">Custom HTTP Endpoint / ComfyUI / Kolors</option>
+                  <option value="replicate" data-i18n="tryonProviderRep">Replicate · IDM-VTON</option>
+                </select>
+              </div>
+              <div class="field">
+                <label data-i18n="tryonKeyLabel">API Key / Token</label>
+                <input id="tryonApiKeyInput" type="password" data-i18n-ph="tryonKeyPh" placeholder="Enter API Key / Token" />
+              </div>
+              <div class="field">
+                <label data-i18n="tryonEndpointLabel">Custom Endpoint URL</label>
+                <input id="tryonEndpointInput" type="url" placeholder="https://your-tryon-api.example.com/tryon" />
+              </div>
+              <div class="toolbar-row" style="justify-content: space-between; margin-top: 4px;">
+                <button id="btnSaveSettings" class="btn btn-primary btn-sm" data-i18n="btnSaveSettings">Save Settings</button>
+                <button id="btnExportBackup" class="btn btn-soft btn-sm" data-i18n="btnExportBackup">Export Wardrobe (JSON)</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 手机端底部导航 -->
+  <nav class="mobile-nav" aria-label="Mobile Navigation">
+    <button class="nav-btn active" data-view="fitting">
+      <span class="nav-ico">🚪</span><span data-i18n="mobFitting">Studio</span>
+    </button>
+    <button class="nav-btn" data-view="wardrobe">
+      <span class="nav-ico">🧺</span><span data-i18n="mobWardrobe">Items</span>
+    </button>
+    <button class="nav-btn" data-view="lookbook">
+      <span class="nav-ico">📖</span><span data-i18n="mobLookbook">Looks</span>
+    </button>
+    <button class="nav-btn" data-view="models">
+      <span class="nav-ico">⚙️</span><span data-i18n="mobModels">Settings</span>
+    </button>
+  </nav>
+
+  <!-- 弹窗 1：上传衣物 & 智能抠图工作台 -->
+  <div id="uploadModal" class="modal-backdrop">
+    <div class="modal-sheet">
+      <div class="modal-header">
+        <h3 id="uploadModalTitle" data-i18n="uploadModalTitle">✂️ Add New Garment · Browser Cutout Studio</h3>
+        <button id="btnCloseUpload" class="btn btn-soft btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="uploadDropzone" class="dropzone">
+          <div style="font-size: 26px; margin-bottom: 4px;">📸</div>
+          <div style="font-weight: 700; font-size: 13.5px;" data-i18n="dropTitle">Click to pick product photos or drag & drop multiple images here</div>
+          <div style="font-size: 11.5px; color: var(--ink-soft); margin-top: 3px;" data-i18n="dropSub">Instant browser-side background removal, Magic Wand, Eraser & dominant color detection</div>
+          <input id="uploadFileInput" type="file" accept="image/*" multiple hidden />
+        </div>
+
+        <div id="urlFetchRow" class="url-fetch-row">
+          <input id="uploadUrlInput" class="search-input" style="border-radius: 10px;" data-i18n-ph="urlFetchPh" placeholder="Or paste a direct image URL..." />
+          <button id="btnFetchUrl" class="btn btn-soft btn-sm" data-i18n="btnFetchUrl">Fetch URL</button>
+        </div>
+
+        <div id="uploadQueueStrip" class="queue-strip" style="display: none;"></div>
+
+        <div id="mattingWorkspace" class="matting-workspace" style="display: none;">
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="checkerboard-box">
+              <canvas id="mattingCanvas"></canvas>
+            </div>
+
+            <div class="matting-tools">
+              <button id="btnServerAiMat" class="tool-btn active" data-i18n="btnAiMat">🤖 AI Cutout</button>
+              <button id="btnToolAuto" class="tool-btn" data-i18n="btnAutoMat">✨ Auto Remove BG</button>
+              <button id="btnToolWand" class="tool-btn" data-i18n="btnWand">🪄 Magic Wand</button>
+              <button id="btnToolErase" class="tool-btn" data-i18n="btnErase">🧽 Eraser</button>
+              <button id="btnMattingUndo" class="tool-btn" data-i18n="btnUndo">↩ Undo</button>
+              <button id="btnMattingReset" class="tool-btn" data-i18n="btnResetImg">Reset Original</button>
+            </div>
+
+            <div class="layer-sliders">
+              <div class="slider-group">
+                <label><span data-i18n="lblTol">BG Tolerance:</span><strong id="tolVal">32</strong></label>
+                <input id="tolSlider" type="range" min="8" max="90" value="32" />
+              </div>
+              <div class="slider-group">
+                <label><span data-i18n="lblFeather">Edge Feather:</span><strong id="featherVal">12</strong></label>
+                <input id="featherSlider" type="range" min="0" max="30" value="12" />
+              </div>
+              <div class="slider-group">
+                <label><span data-i18n="lblEraserSize">Eraser Size:</span><strong id="eraserSizeVal">24</strong></label>
+                <input id="eraserSizeSlider" type="range" min="6" max="72" value="24" />
+              </div>
+            </div>
+
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--ink-soft); cursor: pointer;">
+              <input id="chkInterior" type="checkbox" />
+              <span data-i18n="lblInterior">Also remove enclosed interior white regions</span>
+            </label>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label data-i18n="lblItemName">Item Name *</label>
+              <input id="itemNameInput" data-i18n-ph="itemNamePh" placeholder="e.g., Ivory Cashmere Cardigan" />
+            </div>
+            <div class="field">
+              <label data-i18n="lblItemCat">Category *</label>
+              <select id="itemCategorySelect"></select>
+            </div>
+            <div class="field">
+              <label data-i18n="lblItemColor">Dominant Color</label>
+              <div id="itemColorPalette" class="color-palette-grid"></div>
+            </div>
+            <div class="field">
+              <label data-i18n="lblItemSeason">Seasons</label>
+              <div id="itemSeasonChecks" class="season-checks"></div>
+            </div>
+            <div class="field">
+              <label data-i18n="lblItemLink">Brand / Store Link (Optional)</label>
+              <input id="itemLinkInput" data-i18n-ph="itemLinkPh" placeholder="Brand name or product URL" />
+            </div>
+            <div class="field">
+              <label data-i18n="lblItemNotes">Styling Notes (Optional)</label>
+              <input id="itemNotesInput" data-i18n-ph="itemNotesPh" placeholder="e.g., relaxed fit" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelUpload" class="btn btn-soft" data-i18n="btnCancel">Cancel</button>
+        <button id="btnSaveItem" class="btn btn-accent" disabled data-i18n="btnSaveItem">Add to Closet</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 2：保存搭配方案 -->
+  <div id="saveOutfitModal" class="modal-backdrop">
+    <div class="modal-sheet" style="max-width: 520px;">
+      <div class="modal-header">
+        <h3 data-i18n="saveOutfitTitle">📸 Save Outfit to Lookbook</h3>
+        <button id="btnCloseSaveOutfit" class="btn btn-soft btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div style="display: grid; grid-template-columns: 140px 1fr; gap: 14px; align-items: start;">
+          <img id="outfitPreviewImg" alt="Outfit Preview" style="width: 100%; border-radius: 12px; border: 1px solid var(--border);" />
+          <div class="form-grid">
+            <div class="field">
+              <label data-i18n="lblOutfitName">Outfit Name</label>
+              <input id="outfitNameInput" data-i18n-ph="outfitNamePh" placeholder="e.g., Autumn Commute" />
+            </div>
+            <div class="field">
+              <label data-i18n="lblOutfitOccasion">Occasion</label>
+              <select id="outfitOccasionSelect"></select>
+            </div>
+            <div class="field">
+              <label data-i18n="lblOutfitSeason">Season</label>
+              <input id="outfitSeasonInput" value="Spring/Fall" />
+            </div>
+            <div class="field">
+              <label data-i18n="lblOutfitNotes">Notes</label>
+              <input id="outfitNotesInput" data-i18n-ph="outfitNotesPh" placeholder="e.g., Great for 18°C" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelSaveOutfit" class="btn btn-soft" data-i18n="btnCancel">Cancel</button>
+        <button id="btnConfirmSaveOutfit" class="btn btn-primary" data-i18n="btnConfirmSave">Save Look</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 3：AI 真人试穿预览与调用 -->
+  <div id="tryonModal" class="modal-backdrop">
+    <div class="modal-sheet" style="max-width: 560px;">
+      <div class="modal-header">
+        <h3 data-i18n="tryonModalTitle">✨ AI Virtual Try-On Preview</h3>
+        <button id="btnCloseTryon" class="btn btn-soft btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div id="tryonResultBox" style="text-align: center;"></div>
+        <p id="tryonStatusText" style="margin: 0; font-size: 13px; color: var(--ink-soft); line-height: 1.6;"></p>
+        <div id="tryonGarmentsSummary" class="outfit-tags"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnDownloadComposite" class="btn btn-soft" data-i18n="btnDownloadComposite">Download HD Outfit PNG</button>
+        <button id="btnGoTryonSettings" class="btn btn-accent" data-i18n="btnGoTryonSettings">Models & API Settings</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 弹窗 4：单品详情编辑 -->
+  <div id="itemDetailModal" class="modal-backdrop">
+    <div class="modal-sheet" style="max-width: 600px;">
+      <div class="modal-header">
+        <h3 data-i18n="detailModalTitle">🏷️ Edit Garment Details</h3>
+        <button id="btnCloseDetail" class="btn btn-soft btn-icon">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="matting-workspace">
+          <div style="display: flex; flex-direction: column; gap: 10px;">
+            <div class="checkerboard-box" style="min-height: 220px;">
+              <img id="detailPreviewImg" alt="Garment Preview" style="max-width: 88%; max-height: 240px; object-fit: contain;" />
+            </div>
+            <button id="btnDetailRecut" class="btn btn-soft btn-sm" style="width: 100%;" data-i18n="btnDetailRecut">✂️ Re-Cutout / Manual Erase</button>
+          </div>
+          <div class="form-grid">
+            <div class="field">
+              <label data-i18n="lblDetailName">Name</label>
+              <input id="detailNameInput" />
+            </div>
+            <div class="field">
+              <label data-i18n="lblDetailCat">Category</label>
+              <select id="detailCategorySelect"></select>
+            </div>
+            <div class="field">
+              <label data-i18n="lblDetailColor">Dominant Color</label>
+              <div id="detailColorPalette" class="color-palette-grid"></div>
+            </div>
+            <div class="field">
+              <label data-i18n="lblDetailSeason">Seasons</label>
+              <div id="detailSeasonChecks" class="season-checks"></div>
+            </div>
+            <div class="field">
+              <label data-i18n="lblDetailLink">Brand / Source URL</label>
+              <input id="detailLinkInput" />
+            </div>
+            <div class="field">
+              <label data-i18n="lblDetailNotes">Notes</label>
+              <input id="detailNotesInput" />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer" style="justify-content: space-between;">
+        <button id="btnDetailDelete" class="btn btn-danger btn-sm" data-i18n="btnDetailDelete">Delete Item</button>
+        <div style="display: flex; gap: 8px;">
+          <button id="btnDetailTryOn" class="btn btn-soft" data-i18n="btnDetailTryOn">Send to Studio</button>
+          <button id="btnDetailSave" class="btn btn-primary" data-i18n="btnDetailSave">Save Changes</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
