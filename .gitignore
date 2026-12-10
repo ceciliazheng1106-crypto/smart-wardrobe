@@ -1,0 +1,25 @@
+# Private user data (photos, local SQLite DB, personal backups) — NEVER commit
+data/
+*.db
+*.sqlite
+*.sqlite3
+
+# Personal local batch-import scripts containing local paths or personal photo metadata
+scripts/
+
+# Python virtual environments & bytecode
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Secrets & local environment
+.env
+.env.*
+
+# OS / IDE artifacts
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
